@@ -1,0 +1,13 @@
+
+pandas
+numpy
+matplotlib
+seaborn
+plotly
+streamlit
+duckdb
+scipy
+scikit-learn
+jupyter
+ipykernel
+python-dateutil
