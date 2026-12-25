@@ -2,6 +2,12 @@
 
 ## Understanding whether late-night food delivery is actually profitable
 
+**Live Dashboard:** [Explore Zippto Night Owl Analytics](https://zippto-nightt-owl.streamlit.app/)
+
+**CFO Report:** [Read the CFO Memorandum](reports/cfo_memo.md)
+
+**GitHub Repository:** [View Source Code](https://github.com/RETHANYA06/zippto-night-owl)
+
 ### About the project
 
 Food delivery platforms often extend their operations into late-night hours to serve customers who order after midnight. But keeping stores and delivery partners active during these hours also creates additional operating costs.
@@ -367,6 +373,19 @@ The final validation run completed with **63 checks passed**.
 The validation result applies to the project code and input dataset used for that run. Reproducing the same results requires the same source data and analysis assumptions.
 
 ---
+
+## Project Links
+
+| Resource | Link |
+|---|---|
+| Live Interactive Dashboard | [Open Dashboard](https://zippto-nightt-owl.streamlit.app/) |
+| CFO Memorandum | [View CFO Report](reports/cfo_memo.md) |
+| Business Questions and Answers | [View Analysis](reports/business_questions_answers.md) |
+| SQL Analysis | [View SQL Queries](sql/business_questions.sql) |
+| Exploratory Notebook | [View Notebook](notebooks/01_data_exploration.ipynb) |
+
+The dashboard is publicly accessible, and the repository contains the analysis code, SQL queries, notebook, validation script and supporting reports.
+
 
 ## Final takeaway
 
