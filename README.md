@@ -1,78 +1,379 @@
-# Zippto Night Owl: Are Late-Night Orders Making or Losing Money?
+# Zippto Night Owl Analytics
 
-End-to-end data cleaning, DuckDB SQL analysis, Python statistical modeling, and an interactive Streamlit BI dashboard evaluating Zippto’s late-night delivery programme (`00:00–03:59 IST`) across four Indian cities (`Bengaluru`, `Mumbai`, `Gurugram`, `Hyderabad`).
+## Understanding whether late-night food delivery is actually profitable
 
----
+### About the project
 
-## Executive Decision & Headline Findings
+Food delivery platforms often extend their operations into late-night hours to serve customers who order after midnight. But keeping stores and delivery partners active during these hours also creates additional operating costs.
 
-> **Recommendation:** **Do not expand the current late-night footprint yet.** Optimise store utilisation, improve unit economics, and investigate night-time refund drivers before considering expansion.
+A higher number of orders does not automatically mean a business is making a profit.
 
-| Metric | Day (Post-Launch `28 Sep–22 Nov`) | Night (Post-Launch `56` Nights) | Historical 16-Wk Day (`03 Aug–22 Nov`) |
-|---|---:|---:|---:|
-| **Delivered Orders** | `144,383` | `29,343` (`16.89%` post-launch · `9.26%` 16-wk) | `287,638` *(Total: `316,981`)* |
-| **Average Order Value (GMV)** | `₹575.30` | `₹475.08` (`−₹100.22`) | `₹576.04` |
-| **Variable Contrib / Order (Pre-Fixed)** | `+₹97.17` | `+₹48.71` (`₹58` rider, `₹7` pkg) | `+₹97.33` |
-| **Fixed Night-Store Cost (`₹2,300`/store-night)** | `₹0` | `₹20,60,800` (`16` stores × `56` nights) | `₹0` |
-| **Net Contribution / Order** | **`+₹97.17`** | **`−₹21.52`** (`−₹6,31,513` total) | `+₹97.33` |
-| **On-Time Delivery %** | `66.58%` | `80.31%` (`+13.73 pp`) | `66.55%` |
-| **Refund Rate (% GMV, `-R` orig-order TS)** | `1.81%` | `2.72%` (`1.50×` Day) | `1.81%` |
-| **Night Repeat Customer Rate (`≥2` orders)** | — | `85.72%` (`7,687 / 8,968`, avg `3.27`) | — |
-| **Break-Even Volume** | — | `47.22` orders/store-night (actual: `32.75`) | — |
+This project investigates that problem using Zippto's order, customer, delivery, refund, store-cost and experiment data. The goal is to understand how the late-night business performs, identify where money is being lost, and determine whether expanding late-night operations would be a sensible business decision.
 
-### City-Wise Night Economics (`56` Operational Nights · `₹5,15,200` Fixed/City)
-- **Hyderabad:** `5,061` orders · `22.59`/store-night · `−₹2,63,896` total · **`−₹52.14/order`**
-- **Gurugram:** `5,239` orders · `23.39`/store-night · `−₹2,65,380` total · **`−₹50.65/order`**
-- **Mumbai:** `8,973` orders · `40.06`/store-night · `−₹84,422` total · **`−₹9.41/order`**
-- **Bengaluru:** `10,070` orders · `44.96`/store-night · `−₹17,816` total · **`−₹1.77/order`**
+The analysis covers four cities: Bengaluru, Mumbai, Gurugram and Hyderabad.
 
-### Free-Delivery Experiment (`n = 42,000` Assigned Users)
-- **No SRM (`p = 0.3389`)** and balanced pre-launch covariates (`p > 0.49`).
-- **Orders / Assigned User:** `0.6501` (control, `n = 20,902`) vs `0.7467` (free delivery, `n = 21,098`) → **`+14.85%` lift** (`p = 1.66e-10`), while conversion (`+0.35 pp`, `p = 0.377`) and AOV (`+₹0.99`, clustered `p = 0.708`) were non-significant.
-- **Unit-Economics Impact:** Waiving the **`₹25.00` night delivery fee** reduced pre-fixed variable contribution from **`₹40.30` to `₹27.82` per assigned user** (`−₹12.48/user`, `p = 5.50e-48`).
-- **Novelty Decay:** Lift declined from `+36.57%` in Week 9 to `−0.03%` in Week 16 (user-level linear slope `Δ = −0.00338/wk`, `p = 5.48e-14`).
+**The main question I wanted to answer was:**
+
+*Are late-night orders generating enough contribution to cover the additional cost of operating stores at night?*
+
+The project combines Python-based data processing, SQL analysis, statistical testing and an interactive Streamlit dashboard to answer that question.
 
 ---
 
-## Primary Methodology & Reconciliations
+## What this project does
 
-1. **56 Operational Post-Launch Nights (`28 Sep – 22 Nov 2026`):** Matches `cost_sheet.json` (*"every night since launch"*) and `README.md` (`16` weeks = `8` pre-launch + `8` post-launch). Excludes `56` pre-launch nights (zero night orders) and `23 Nov 2026` (`0` delivered/cancelled orders; only `36` `+6.0h` refund spillover rows). Legacy reconciliations (`57` dates = `−₹22.78/order`; `113` cleaned dates = `−₹93.01/order`) are preserved transparently across reports and the dashboard.
-2. **Original-Order Refund Linkage (`-R`):** All `10,005` refund rows match a `DELIVERED` parent order with an exact `+6.0h` timestamp lag (`min = max = 6.0h`). Linking `-R` removes `2,946` dinner-peak (`18:00–21:59`) Day refunds (including `1,461` pre-launch) from Night (`7.26%` legacy → `2.72%` true Night rate).
+The analysis is organised around five main areas.
+
+**1. Data quality and preparation**
+
+Before calculating business metrics, the raw data needs to be reliable. I examined duplicate records, inconsistent city names, mixed timestamp formats, test orders and refund records.
+
+The cleaning process standardises the data so that orders are assigned to the correct city and time period.
+
+**2. Order and customer analysis**
+
+I compared daytime and late-night orders to understand differences in order volume, average order value, delivery performance, refunds and repeat customer behaviour.
+
+**3. Unit economics**
+
+I calculated the contribution generated by an order after accounting for relevant variable costs. I then included the additional fixed cost of keeping stores operational at night.
+
+This distinction is important: an order can generate positive contribution before fixed costs while the overall night operation still loses money.
+
+**4. Free-delivery experiment**
+
+I evaluated the free-delivery experiment by comparing customers assigned to the treatment and control groups.
+
+The analysis considers order frequency, conversion, average order value, contribution and statistical significance. It also examines whether the initial effect continues over time.
+
+**5. Business recommendations**
+
+The final analysis translates the results into operational recommendations rather than treating charts and metrics as the end goal.
 
 ---
 
-## Project Structure
+## Dataset and analysis scope
+
+The project uses a 16-week dataset covering the period beginning 3 August 2026.
+
+The data includes information about:
+
+- Customer orders and order status
+- Order values and discounts
+- Delivery and rider costs
+- Packaging costs
+- Refund transactions
+- Store operating costs
+- Customer experiment assignments
+- Store-level night operations
+
+The analysis covers four cities:
+
+- Bengaluru
+- Mumbai
+- Gurugram
+- Hyderabad
+
+For the primary night-time profitability analysis, I use the operational period from **28 September to 22 November 2026**, covering 56 nights after the late-night programme launch.
+
+Late-night orders are defined using the **00:00–03:59 IST** window.
+
+The raw datasets are not included in this public repository. The analysis therefore requires access to the original input data files.
+
+---
+
+## Data cleaning and preparation
+
+One of the most important parts of this project was making sure that the analysis used consistent and correctly classified records.
+
+The main data-quality checks included:
+
+| Issue | What was done |
+|---|---|
+| Duplicate records | Identified and removed duplicate order records |
+| Inconsistent city names | Standardised city values into the four analysis cities |
+| Mixed time zones | Converted UTC timestamps to IST before assigning orders to time windows |
+| Refund transactions | Linked negative refund records to their original delivered orders |
+| Test orders | Excluded test records from business analysis |
+| Order status | Separated delivered, cancelled and refund records for appropriate calculations |
+
+### Data-quality results
+
+- 340,249 raw order rows were examined.
+- 3,702 duplicate rows were removed.
+- 900 test rows were excluded.
+- 335,647 rows remained in the analysis dataset.
+- 316,981 delivered orders were identified.
+- 10,005 refund records were linked to delivered orders.
+
+An important detail in the refund analysis is that refunds are associated with the original order timestamp. This avoids assigning a refund to the wrong time period simply because the refund transaction was recorded later.
+
+---
+
+## How the analysis works
+
+### 1. Day versus night performance
+
+I compared daytime and night-time operations using:
+
+- Number of delivered orders
+- Average order value
+- On-time delivery percentage
+- Refund rate
+- Repeat customer rate
+- Contribution per order
+
+This helps distinguish customer demand from the financial performance of the operation.
+
+### 2. Unit economics
+
+The contribution calculation follows this general structure:
+
+**Order revenue**
+
+Minus discounts and applicable variable costs, including rider and packaging costs.
+
+This gives the variable contribution before fixed store costs.
+
+For the night operation, I then account for the fixed store operating cost:
+
+- Night store cost: ₹2,300 per store per night
+- Number of stores: 16
+- Primary analysis period: 56 operational nights
+
+The resulting net contribution shows whether night-time orders generate enough money to support the cost of keeping the operation running.
+
+### 3. City-level analysis
+
+I calculated night-time economics separately for Bengaluru, Mumbai, Gurugram and Hyderabad.
+
+This matters because overall performance can hide differences between cities. A city with higher order volume may be much closer to break-even than a city with lower utilisation.
+
+### 4. Free-delivery experiment
+
+The experiment analysis compares the treatment and control groups using:
+
+- Orders per assigned user
+- Conversion rate
+- Average order value
+- Variable contribution per assigned user
+- Statistical significance
+- Confidence intervals
+- Week-by-week changes in treatment effect
+
+The purpose is to distinguish a genuine improvement in customer behaviour from a promotion that increases activity but reduces profitability.
+
+---
+
+## Key findings
+
+The analysis produced several findings that influenced the final business recommendation.
+
+### 1. Night-time demand exists, but profitability is the problem
+
+There were 29,343 delivered night orders in the full 16-week dataset.
+
+During the 56-night post-launch analysis period, night orders represented 16.89% of delivered orders.
+
+However, the additional store operating cost changes the financial picture.
+
+### 2. Night-time contribution is negative after fixed costs
+
+| Metric | Day | Night |
+|---|---:|---:|
+| Average order value | ₹575.30 | ₹475.08 |
+| Variable contribution per order | ₹97.17 | ₹48.71 |
+| Net contribution per order | ₹97.17 | -₹21.52 |
+
+The night operation generates positive contribution before fixed store costs, but the current order volume is not enough to cover those costs.
+
+The calculated break-even requirement is approximately 47.22 orders per store per night, compared with an actual average of 32.75.
+
+### 3. Performance differs by city
+
+Hyderabad and Gurugram show the weakest night-time contribution per order.
+
+Bengaluru and Mumbai perform better, but both still have negative net contribution after fixed night-store costs.
+
+This suggests that a single expansion decision across all cities would overlook important differences in store utilisation.
+
+### 4. Free delivery increases order frequency, but has a cost
+
+The free-delivery group recorded a 14.85% increase in orders per assigned user compared with the control group.
+
+However, the conversion-rate difference was not statistically significant.
+
+More importantly, waiving the ₹25 delivery fee reduced variable contribution per assigned user from ₹40.30 to ₹27.82.
+
+The experiment therefore shows why an increase in customer activity should not automatically be treated as an improvement in business performance.
+
+### 5. The final recommendation
+
+**Do not expand the current late-night footprint yet.**
+
+The current operation needs better store utilisation and improved contribution economics before expansion can be justified.
+
+The next priority should be understanding the differences between cities, improving night-time order economics and investigating refund drivers.
+
+---
+
+## Interactive dashboard
+
+The project includes a Streamlit dashboard with 13 analytical sections and additional extensions.
+
+It is designed to let a reader explore the business results instead of relying only on static tables.
+
+The dashboard brings together:
+
+- Data-quality checks
+- Day versus night comparisons
+- Order and customer behaviour
+- City-level performance
+- Hourly trends
+- Unit economics and break-even analysis
+- Refund analysis
+- Free-delivery experiment results
+- Statistical comparisons
+- Business recommendations
+
+The available filters allow the analysis to be explored across relevant cities, time periods and experiment groups.
+
+---
+
+## Project structure
 
 ```text
 zippto-night-owl/
-├── dashboard/app.py                       # Interactive 13-section Streamlit BI dashboard + Bonus Extensions
-├── src/
-│   ├── cleaning.py                        # Timestamp UTC->IST conversion, city mapping, deduplication
-│   ├── data_loader.py                     # Raw CSV/JSON ingestion
-│   └── metrics.py                         # Unit economics, M1-M4 audits, reconciliations & statistical tests
-├── sql/business_questions.sql             # DuckDB SQL pipeline for Q1-Q12 & reconciliations
+│
+├── dashboard/
+│   └── app.py
+│
+├── data/
+│   └── raw/
+│
+├── notebooks/
+│   └── 01_data_exploration.ipynb
+│
 ├── reports/
-│   ├── business_questions_answers.md      # Unified Q1-Q12 answer table
-│   ├── cfo_memo.md                        # One-page CFO decision memo
-│   └── ai_judgment.md                     # Evidence-based AI judgment & error audit
-├── notebooks/01_data_exploration.ipynb    # Initial exploratory notebook (historical reference)
-├── validate.py                            # 63-check Python == DuckDB SQL parity & stats validator
-└── requirements.txt                       # Python dependencies
+│   ├── business_questions_answers.md
+│   ├── cfo_memo.md
+│   └── ai_judgment.md
+│
+├── sql/
+│   └── business_questions.sql
+│
+├── src/
+│   ├── cleaning.py
+│   ├── data_loader.py
+│   └── metrics.py
+│
+├── validate.py
+├── requirements.txt
+└── README.md
 ```
 
-*(Note: Raw datasets in `data/raw/` and local virtual environments are excluded from Git via `.gitignore`.)*
+### What each part does
+
+- **dashboard/app.py** – Builds and runs the interactive Streamlit dashboard.
+- **src/cleaning.py** – Handles data cleaning, timestamp conversion and city standardisation.
+- **src/data_loader.py** – Loads the input CSV and JSON data.
+- **src/metrics.py** – Contains the calculations for business metrics, unit economics and experiment analysis.
+- **sql/business_questions.sql** – Contains the DuckDB SQL analysis used to answer the business questions.
+- **notebooks/01_data_exploration.ipynb** – Contains the initial exploratory analysis.
+- **reports/** – Stores the business question answers, CFO memo and AI judgment audit.
+- **validate.py** – Checks the consistency of the Python and SQL calculations.
+- **requirements.txt** – Lists the Python dependencies.
 
 ---
 
-## How to Reproduce & Run
+## Technologies used
 
-```powershell
-# 1. Install dependencies (inside your virtual environment)
-pip install -r requirements.txt
+| Technology | Purpose |
+|---|---|
+| Python | Data processing and analysis |
+| Pandas | Data cleaning and manipulation |
+| NumPy | Numerical calculations |
+| DuckDB | SQL-based analytical queries |
+| SciPy | Statistical testing |
+| Scikit-learn | Supporting analytical and statistical utilities |
+| Plotly | Interactive visualisations |
+| Matplotlib and Seaborn | Exploratory visualisations |
+| Streamlit | Interactive dashboard |
+| Jupyter Notebook | Exploratory analysis |
 
-# 2. Run full Python + DuckDB SQL validation (63 checks)
-python validate.py
+---
 
-# 3. Launch the Streamlit dashboard
-streamlit run dashboard/app.py
+## How to run the project
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/RETHANYA06/zippto-night-owl.git
+cd zippto-night-owl
 ```
+
+### 2. Install dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 3. Add the input data
+
+Place the original dataset files in the expected locations under `data/raw/`.
+
+The raw data is not distributed with this repository, so you need the original dataset files to reproduce the calculations and run the dashboard.
+
+### 4. Run the validation script
+
+```bash
+python validate.py
+```
+
+The validation script runs 63 checks covering analytical calculations, Python and SQL consistency, business metrics and experiment results.
+
+### 5. Launch the dashboard
+
+```bash
+python -m streamlit run dashboard/app.py
+```
+
+Streamlit will provide a local URL, usually:
+
+```text
+http://localhost:8501
+```
+
+Open that address in your browser to explore the dashboard.
+
+---
+
+## Validation and reproducibility
+
+I included a separate validation script because analytical results should be checked rather than assumed to be correct.
+
+The project validation covers:
+
+- Data-quality counts
+- Business question calculations
+- Unit economics
+- City-level results
+- Experiment metrics
+- Statistical results
+- Python and SQL calculation consistency
+
+The final validation run completed with **63 checks passed**.
+
+The validation result applies to the project code and input dataset used for that run. Reproducing the same results requires the same source data and analysis assumptions.
+
+---
+
+## Final takeaway
+
+This project was an exercise in looking beyond order volume and asking what the numbers actually mean for a business.
+
+The analysis shows that late-night demand and repeat customers are present, but demand alone is not enough to make the operation financially sustainable. Fixed operating costs, city-level utilisation and the impact of discounts all matter.
+
+The main lesson is simple:
+
+**A business decision should be based not only on how much activity a programme generates, but also on whether that activity creates sustainable contribution.**
